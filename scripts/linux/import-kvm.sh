@@ -17,6 +17,8 @@ KEEP_EXTRACT=0
 NETWORK_BRIDGE="default"
 GRAPHICS="vnc"
 KEYMAP=""
+CONNECT_URI=""
+VIRT_TYPE=""
 
 usage() {
   cat <<EOF
@@ -31,8 +33,10 @@ Required:
 Options:
   --name NAME         libvirt domain name (default: profile display_name)
   --workdir DIR       Working directory for extract/convert (default: ./work/<name>)
-  --network NET       libvirt network name (default: default)
-  --graphics TYPE     vnc or spice (default: vnc)
+  --connect URI       libvirt URI (default: auto — qemu:///system then qemu:///session)
+  --virt-type TYPE    kvm or qemu (default: kvm if /dev/kvm exists, else qemu/TCG)
+  --network NET       libvirt network name, or 'none' (default: default)
+  --graphics TYPE     vnc, spice, or none (default: vnc)
   --keymap LAYOUT     Optional keymap, e.g. it
   --start             Start the VM after define
   --keep-extract      Keep extracted OVA contents
@@ -40,8 +44,36 @@ Options:
   -h, --help          Show this help
 
 Verified settings used here: legacy BIOS (not UEFI), SATA disk bus, e1000 NIC.
+Without /dev/kvm the script falls back to QEMU TCG (--virt-type qemu).
 EOF
   usage_common_footer
+}
+
+detect_connect_uri() {
+  if virsh -c qemu:///system list >/dev/null 2>&1; then
+    printf '%s\n' 'qemu:///system'
+    return 0
+  fi
+  if virsh -c qemu:///session list >/dev/null 2>&1; then
+    printf '%s\n' 'qemu:///session'
+    return 0
+  fi
+  return 1
+}
+
+detect_virt_type() {
+  if [[ -e /dev/kvm ]]; then
+    printf '%s\n' 'kvm'
+  else
+    printf '%s\n' 'qemu'
+  fi
+}
+
+network_exists() {
+  local uri="$1"
+  local net="$2"
+  [[ "${net}" == "none" ]] && return 0
+  virsh -c "${uri}" net-info "${net}" >/dev/null 2>&1
 }
 
 while [[ $# -gt 0 ]]; do
@@ -50,6 +82,8 @@ while [[ $# -gt 0 ]]; do
     --vm-id) VM_ID="${2:-}"; shift 2 ;;
     --name) VM_NAME="${2:-}"; shift 2 ;;
     --workdir) WORKDIR="${2:-}"; shift 2 ;;
+    --connect) CONNECT_URI="${2:-}"; shift 2 ;;
+    --virt-type) VIRT_TYPE="${2:-}"; shift 2 ;;
     --network) NETWORK_BRIDGE="${2:-}"; shift 2 ;;
     --graphics) GRAPHICS="${2:-}"; shift 2 ;;
     --keymap) KEYMAP="${2:-}"; shift 2 ;;
@@ -72,10 +106,18 @@ WORKDIR="${WORKDIR:-${REPO_ROOT}/work/${VM_NAME}}"
 EXTRACT_DIR="${WORKDIR}/extract"
 QCOW2_PATH="${WORKDIR}/${VM_NAME}.qcow2"
 
+if [[ -z "${CONNECT_URI}" ]]; then
+  CONNECT_URI="$(detect_connect_uri)" || true
+fi
+if [[ -z "${VIRT_TYPE}" ]]; then
+  VIRT_TYPE="$(detect_virt_type)"
+fi
+
 info "VM profile: ${VM_ID} (${VM_GUEST_OS})"
 info "libvirt name: ${VM_NAME}"
 info "Resources: ${VM_VCPU} vCPU / ${VM_MEMORY_MB} MiB RAM"
 info "Login user (no password in repo): ${VM_LOGIN_USER}"
+info "Connect: ${CONNECT_URI:-'(auto — unresolved)'}; virt-type: ${VIRT_TYPE}"
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
   cat <<EOF
@@ -84,9 +126,10 @@ DRY-RUN plan:
   2. Extract OVA → ${EXTRACT_DIR}
   3. Locate disk '${VM_DISK_VMDK}' (quoted; may contain spaces)
   4. qemu-img convert -p -f vmdk -O qcow2 <vmdk> ${QCOW2_PATH}
-  5. virt-install --import --name ${VM_NAME} --vcpus ${VM_VCPU} --memory ${VM_MEMORY_MB}
+  5. virt-install --connect ${CONNECT_URI:-qemu:///system|session} --virt-type ${VIRT_TYPE}
+       --import --name ${VM_NAME} --vcpus ${VM_VCPU} --memory ${VM_MEMORY_MB}
        --boot hd --disk path=${QCOW2_PATH},bus=${VM_DISK_BUS},format=qcow2
-       --network network=${NETWORK_BRIDGE},model=${VM_NIC_MODEL}
+       --network network=${NETWORK_BRIDGE},model=${VM_NIC_MODEL}  (or none)
        --graphics ${GRAPHICS} --osinfo ${VM_OSINFO} (fallback ${VM_OSINFO_FALLBACK})
        --noautoconsole
   Note: --boot uses legacy BIOS (not UEFI). Do not select UEFI for these images.
@@ -99,7 +142,14 @@ need_cmd qemu-img
 need_cmd virt-install
 need_cmd virsh
 
-if virsh dominfo "${VM_NAME}" >/dev/null 2>&1; then
+[[ -n "${CONNECT_URI}" ]] || die "No usable libvirt URI (tried qemu:///system and qemu:///session). Is libvirt running?"
+
+if ! network_exists "${CONNECT_URI}" "${NETWORK_BRIDGE}"; then
+  warn "libvirt network '${NETWORK_BRIDGE}' not found on ${CONNECT_URI}; falling back to --network none"
+  NETWORK_BRIDGE="none"
+fi
+
+if virsh -c "${CONNECT_URI}" dominfo "${VM_NAME}" >/dev/null 2>&1; then
   die "A libvirt domain named '${VM_NAME}' already exists. Choose --name or undefine the old one."
 fi
 
@@ -124,26 +174,37 @@ if command -v osinfo-query >/dev/null 2>&1; then
   fi
 fi
 
+if [[ "${NETWORK_BRIDGE}" == "none" ]]; then
+  NETWORK_ARG="none"
+else
+  NETWORK_ARG="network=${NETWORK_BRIDGE},model=${VM_NIC_MODEL}"
+fi
+
 VIRT_INSTALL_ARGS=(
+  --connect "${CONNECT_URI}"
+  --virt-type "${VIRT_TYPE}"
   --name "${VM_NAME}"
   --vcpus "${VM_VCPU}"
   --memory "${VM_MEMORY_MB}"
   --import
   --boot hd
   --disk "path=${QCOW2_PATH},format=qcow2,bus=${VM_DISK_BUS}"
-  --network "network=${NETWORK_BRIDGE},model=${VM_NIC_MODEL}"
+  --network "${NETWORK_ARG}"
   --graphics "${GRAPHICS}"
   --osinfo "${OSINFO_ARG}"
   --noautoconsole
 )
 
 if [[ -n "${KEYMAP}" ]]; then
-  # keymap is applied via qemu cmdline for some graphics; virt-install --keymap where supported
   VIRT_INSTALL_ARGS+=(--keymap "${KEYMAP}")
 fi
 
 info "Defining VM with virt-install (legacy BIOS boot)"
-if ! virt-install "${VIRT_INSTALL_ARGS[@]}"; then
+run_virt_install() {
+  virt-install "$@"
+}
+
+if ! run_virt_install "${VIRT_INSTALL_ARGS[@]}"; then
   warn "virt-install failed with --osinfo ${OSINFO_ARG}; retrying with --osinfo detect=on,require=off"
   VIRT_INSTALL_ARGS_FALLBACK=()
   skip_next=0
@@ -159,14 +220,14 @@ if ! virt-install "${VIRT_INSTALL_ARGS[@]}"; then
     VIRT_INSTALL_ARGS_FALLBACK+=("${a}")
   done
   VIRT_INSTALL_ARGS_FALLBACK+=(--osinfo "detect=on,require=off")
-  virt-install "${VIRT_INSTALL_ARGS_FALLBACK[@]}"
+  run_virt_install "${VIRT_INSTALL_ARGS_FALLBACK[@]}"
 fi
 
 # virt-install --import typically starts the domain; stop unless --start requested.
 if [[ "${START_VM}" -eq 0 ]]; then
-  if virsh domstate "${VM_NAME}" 2>/dev/null | grep -qi running; then
+  if virsh -c "${CONNECT_URI}" domstate "${VM_NAME}" 2>/dev/null | grep -qi running; then
     info "Stopping domain (omit auto-start; pass --start to keep it running)"
-    virsh destroy "${VM_NAME}" >/dev/null || true
+    virsh -c "${CONNECT_URI}" destroy "${VM_NAME}" >/dev/null || true
   fi
 fi
 
@@ -176,7 +237,7 @@ if [[ "${KEEP_EXTRACT}" -eq 0 ]]; then
 fi
 
 info "Done. Domain: ${VM_NAME}"
-info "Start:   virsh start ${VM_NAME}"
-info "Console: virt-viewer ${VM_NAME}   # or virt-manager"
+info "Start:   virsh -c ${CONNECT_URI} start ${VM_NAME}"
+info "Console: virt-viewer --connect ${CONNECT_URI} ${VM_NAME}   # or virt-manager"
 info "Login:   ${VM_LOGIN_USER} (password from course material)"
 info "Disk:    ${QCOW2_PATH}"

@@ -14,17 +14,22 @@ Thanks for helping UniMi students run the networking lab VMs more easily.
 
 ```bash
 # ShellCheck (bash)
-shellcheck scripts/lib/common.sh scripts/linux/*.sh scripts/macos/*.sh
+shellcheck -x scripts/lib/common.sh scripts/linux/*.sh scripts/macos/*.sh tests/*.sh
 
 # PowerShell (where available)
-pwsh -Command "Invoke-ScriptAnalyzer -Path scripts/windows -Recurse"
+pwsh -File scripts/windows/Invoke-ScriptAnalysis.ps1
 
 # Help / dry-run smoke tests
 ./scripts/linux/import-kvm.sh --help
 ./scripts/linux/import-kvm.sh --ova /tmp/x.ova --vm-id labreti2019 --dry-run
+
+# Synthetic OVA tests (public CirrOS — not UniMi images)
+./tests/run-extract-convert.sh
+./tests/run-e2e-kvm.sh          # needs virt-install / virsh
+./tests/run-e2e-virtualbox.sh   # needs VBoxManage
 ```
 
-Update [`vms.json`](vms.json) when CPU/RAM/disk naming guidance changes, and keep scripts reading from it.
+Update [`vms.json`](vms.json) when CPU/RAM/disk naming guidance changes, and keep scripts reading from it. For CI-only profiles see `tests/fixtures/vms-ci.json` and `UNIMI_VMS_JSON`.
 
 ## Pull requests
 

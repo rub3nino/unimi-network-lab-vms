@@ -1,0 +1,31 @@
+{
+  "$schema_comment": "Lightweight profiles for synthetic CI OVAs only — not course images.",
+  "vms": {
+    "ci-synthetic": {
+      "id": "ci-synthetic",
+      "display_name": "ci-synthetic",
+      "description": "Synthetic CirrOS-based OVA used by repository tests (spaces in disk name).",
+      "guest_os": "CirrOS (synthetic test appliance)",
+      "arch": "amd64",
+      "login_user": "cirros",
+      "disk_vmdk_name": "RETI E CLOUD-disk002.vmdk",
+      "vcpu": 1,
+      "memory_mb": 256,
+      "firmware": "bios",
+      "disk_bus": "sata",
+      "nic_model": "e1000",
+      "graphics": "none",
+      "osinfo": "linux2022",
+      "osinfo_fallback": "generic",
+      "notes": [
+        "Built by tests/make-test-ova.sh from the public CirrOS cloud image.",
+        "Disk name deliberately reuses the spaces pattern from reti-e-cloud."
+      ]
+    }
+  },
+  "defaults": {
+    "firmware": "bios",
+    "disk_bus": "sata",
+    "nic_model": "e1000"
+  }
+}

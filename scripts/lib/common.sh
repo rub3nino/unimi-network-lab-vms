@@ -5,7 +5,12 @@
 # Resolve repository root from this file's location.
 SCRIPT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_LIB_DIR}/../.." && pwd)"
+# Default profile file; load_vm_profile re-resolves UNIMI_VMS_JSON at call time.
 VMS_JSON="${REPO_ROOT}/vms.json"
+
+resolve_vms_json() {
+  VMS_JSON="${UNIMI_VMS_JSON:-${REPO_ROOT}/vms.json}"
+}
 
 die() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -49,6 +54,7 @@ EOF
 
 list_known_vm_ids() {
   need_cmd python3
+  resolve_vms_json
   python3 - "${VMS_JSON}" <<'PY'
 import json, sys
 path = sys.argv[1]
@@ -64,6 +70,7 @@ PY
 load_vm_profile() {
   local vm_id="$1"
   need_cmd python3
+  resolve_vms_json
   [[ -f "${VMS_JSON}" ]] || die "Missing profile file: ${VMS_JSON}"
 
   # Export key=value lines; values are shell-safe (no newlines).

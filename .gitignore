@@ -39,3 +39,7 @@ venv/
 # Local lychee binary extracts
 lychee-*-unknown-linux-gnu/
 /lychee
+
+# Synthetic OVA test artifacts (CirrOS cache + generated appliances)
+tests/cache/
+tests/out/
