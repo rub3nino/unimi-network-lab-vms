@@ -35,3 +35,7 @@ venv/
 
 # Shellcheck / analyzer caches
 .shellcheckrc.local
+
+# Local lychee binary extracts
+lychee-*-unknown-linux-gnu/
+/lychee

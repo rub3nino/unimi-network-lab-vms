@@ -56,6 +56,9 @@ jobs:
             --config .lychee.toml
             --verbose
             --no-progress
-            './**/*.md'
+            README.md
+            README.it.md
+            CONTRIBUTING.md
+            'docs/**/*.md'
           fail: true
 
