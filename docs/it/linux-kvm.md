@@ -22,7 +22,7 @@ sudo apt install qemu-kvm libvirt-daemon-system virtinst virt-manager qemu-utils
 # Aggiungi l'utente al gruppo libvirt, poi rieffettua il login
 ```
 
-Verifica KVM: `kvm-ok` oppure controlla `/dev/kvm`.
+Verifica KVM: `kvm-ok` oppure controlla `/dev/kvm`. Senza `/dev/kvm`, `import-kvm.sh` usa `--virt-type qemu` (TCG). Seleziona automaticamente `qemu:///system` o `qemu:///session`, e passa a `--network none` se la rete nominata non esiste.
 
 ## Importazione con script
 
@@ -44,6 +44,8 @@ Dry-run:
 ```bash
 ./scripts/linux/import-kvm.sh --ova ~/Downloads/x.ova --vm-id labreti2019 --dry-run
 ```
+
+Opzioni utili: `--connect qemu:///session`, `--virt-type qemu`, `--network none`, `--graphics none`.
 
 Lo script: estrae l’OVA, trova il disco del profilo (percorsi tra virgolette; gestisce gli spazi in `RETI E CLOUD-disk002.vmdk`), converte in qcow2 ed esegue `virt-install --import` con `--boot hd` (BIOS), `bus=sata`, `model=e1000` e `--osinfo` da `vms.json` con fallback.
 

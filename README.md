@@ -2,6 +2,9 @@
 
 [English](README.md) | [Italiano](README.it.md)
 
+[![CI](https://github.com/rub3nino/unimi-network-lab-vms/actions/workflows/ci.yml/badge.svg)](https://github.com/rub3nino/unimi-network-lab-vms/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Unofficial guides and scripts to run the two official **Università degli Studi di Milano (UniMi)** networking-course virtual machines on Windows, macOS, and Linux.
 
 > **Disclaimer:** This is a **community project**. It is **not affiliated with, endorsed by, or maintained by** Università degli Studi di Milano. Course images and credentials come only from official UniMi channels.
@@ -58,7 +61,21 @@ Suggested resources (also in [`vms.json`](vms.json)): `labreti2019` → 2 vCPU /
 - [Post-install](docs/en/post-install.md) — guest tools, networking modes, snapshots, EOL caution for Ubuntu 18.04
 - [Troubleshooting](docs/en/troubleshooting.md)
 - [Password reset](docs/en/password-reset.md)
+- [Testing status](docs/en/testing.md)
 - Italian docs: [`docs/it/`](docs/it/)
+
+## What is tested
+
+| Area | Status |
+| --- | --- |
+| Synthetic OVA build (public CirrOS) → extract → `qemu-img` convert (disk name with spaces) | Exercised in CI and locally |
+| `scripts/linux/import-kvm.sh` on synthetic OVA (`qemu:///session`, TCG, `--network none`) + short boot | Exercised locally (no `/dev/kvm` in the author environment) |
+| `scripts/linux/import-virtualbox.sh` on synthetic OVA (`VBoxManage import`) | Exercised locally; **guest start skipped** without `/dev/vboxdrv` |
+| Real UniMi course `.ova` import / lab workload | **Not** run here (images are not redistributed) |
+| Hyper-V / UTM GUI / Apple Silicon GUI | Documented; **untested by the author** end-to-end |
+| Windows PowerShell scripts on Windows hosts | Syntax/analyzer only in CI |
+
+See [docs/en/testing.md](docs/en/testing.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing / license
 

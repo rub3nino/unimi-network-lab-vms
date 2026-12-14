@@ -22,7 +22,7 @@ sudo apt install qemu-kvm libvirt-daemon-system virtinst virt-manager qemu-utils
 # Ensure your user can talk to libvirt (often the libvirt group), then re-login
 ```
 
-Confirm KVM is available: `kvm-ok` or check `/dev/kvm`.
+Confirm KVM is available: `kvm-ok` or check `/dev/kvm`. Without `/dev/kvm`, `import-kvm.sh` falls back to `--virt-type qemu` (TCG). It also auto-selects `qemu:///system` or `qemu:///session`, and falls back to `--network none` if the named network is missing.
 
 ## Scripted import
 
@@ -44,6 +44,8 @@ Dry-run:
 ```bash
 ./scripts/linux/import-kvm.sh --ova ~/Downloads/x.ova --vm-id labreti2019 --dry-run
 ```
+
+Useful extras: `--connect qemu:///session`, `--virt-type qemu`, `--network none`, `--graphics none`.
 
 The script:
 

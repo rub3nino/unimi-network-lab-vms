@@ -25,7 +25,11 @@ jobs:
             scripts/linux/import-kvm.sh \
             scripts/linux/import-virtualbox.sh \
             scripts/macos/import-virtualbox.sh \
-            scripts/macos/run-qemu-apple-silicon.sh
+            scripts/macos/run-qemu-apple-silicon.sh \
+            tests/make-test-ova.sh \
+            tests/run-extract-convert.sh \
+            tests/run-e2e-kvm.sh \
+            tests/run-e2e-virtualbox.sh
 
   psscriptanalyzer:
     name: PSScriptAnalyzer
@@ -59,6 +63,19 @@ jobs:
             README.md
             README.it.md
             CONTRIBUTING.md
+            CHANGELOG.md
             'docs/**/*.md'
           fail: true
+
+  synthetic-ova-convert:
+    name: Synthetic OVA extract+convert
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install qemu-utils
+        run: sudo apt-get update && sudo apt-get install -y qemu-utils curl
+      - name: Build synthetic OVA and convert VMDK→qcow2
+        run: |
+          chmod +x tests/*.sh scripts/linux/*.sh scripts/lib/*.sh
+          ./tests/run-extract-convert.sh
 
