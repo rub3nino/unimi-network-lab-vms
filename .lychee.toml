@@ -1,0 +1,14 @@
+# Offline-friendly markdown link check for CI.
+# Remote URLs are excluded so the job does not depend on network egress.
+offline = true
+include_fragments = true
+exclude_path = [".git"]
+
+# Acceptable schemes for local docs
+scheme = ["file", "https", "http"]
+
+# Remotes are not fetched when offline=true; keep an explicit exclude as belt-and-suspenders.
+exclude = [
+  '^https://',
+  '^http://',
+]

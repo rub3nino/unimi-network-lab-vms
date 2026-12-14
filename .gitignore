@@ -1,0 +1,37 @@
+# Virtual machine disk images and appliances (never commit these)
+*.ova
+*.ovf
+*.vmdk
+*.qcow2
+*.vhdx
+*.vhd
+*.vdi
+*.img
+*.raw
+*.iso
+
+# Extracted OVA contents / temporary workdirs
+*.mf
+*.nvram
+work/
+.tmp/
+tmp/
+.cache/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+*.log
+
+# Python / tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Shellcheck / analyzer caches
+.shellcheckrc.local
