@@ -1,0 +1,78 @@
+name: Bug report (per platform)
+description: Something failed while importing or running a UniMi lab VM
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste passwords, FTP credentials, or links to private UniMi storage.**
+        Describe only what you can share publicly.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Host platform
+      options:
+        - Windows + VirtualBox
+        - Windows + Hyper-V
+        - macOS Intel + VirtualBox
+        - macOS Apple Silicon + UTM
+        - macOS Apple Silicon + QEMU script
+        - Linux + VirtualBox
+        - Linux + KVM/libvirt
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: vm_id
+    attributes:
+      label: VM profile
+      options:
+        - labreti2019
+        - reti-e-cloud
+        - both / unclear
+    validations:
+      required: true
+  - type: input
+    id: host_os
+    attributes:
+      label: Host OS version
+      placeholder: e.g. Windows 11 23H2, Ubuntu 24.04, macOS 15 on M2
+    validations:
+      required: true
+  - type: input
+    id: hypervisor_version
+    attributes:
+      label: Hypervisor / tool versions
+      placeholder: e.g. VirtualBox 7.1.x, qemu-img 8.x, virt-install 4.x
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands or GUI steps (redact private paths if needed). Prefer --dry-run output when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / error messages
+      description: Paste logs with secrets removed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I obtained the .ova from official course channels (not from this repo).
+          required: true
+        - label: I did not include passwords or private infrastructure details in this issue.
+          required: true
+        - label: I searched existing issues for a duplicate.
+          required: false

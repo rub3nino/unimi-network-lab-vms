@@ -1,0 +1,16 @@
+# Offline-friendly markdown link check for CI (lychee v0.24+).
+# Remote URLs are not fetched; local relative links are verified.
+
+verbose = "warn"
+offline = true
+include_fragments = "full"
+
+# Remotes are skipped under offline=true; keep excludes as belt-and-suspenders.
+exclude = [
+  '^https://',
+  '^http://',
+]
+
+exclude_path = [
+  '\.git',
+]

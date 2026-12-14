@@ -1,0 +1,53 @@
+{
+  "$schema_comment": "Profiles for UniMi networking-course VMs. Scripts read this file. Disk names may contain spaces — always quote paths.",
+  "vms": {
+    "labreti2019": {
+      "id": "labreti2019",
+      "display_name": "labreti2019",
+      "description": "Historical Laboratorio di Reti image (Open vSwitch, Docker CE, Wireshark, tcpdump).",
+      "guest_os": "Ubuntu 18.04.6 LTS",
+      "arch": "amd64",
+      "login_user": "labreti2019",
+      "disk_vmdk_name": "LabReti2019-disk001.vmdk",
+      "vcpu": 2,
+      "memory_mb": 4096,
+      "firmware": "bios",
+      "disk_bus": "sata",
+      "nic_model": "e1000",
+      "graphics": "vnc",
+      "osinfo": "ubuntu18.04",
+      "osinfo_fallback": "linux2022",
+      "notes": [
+        "Ubuntu 18.04 reached end of standard support on 2023-05-31. Keep the guest isolated; do not use it as a daily system.",
+        "Password is provided in official course material — never store it in this repository."
+      ]
+    },
+    "reti-e-cloud": {
+      "id": "reti-e-cloud",
+      "display_name": "reti-e-cloud",
+      "description": "Reti e Cloud image (IMUNES, docker.io, Wireshark, nftables, bpfcc tools).",
+      "guest_os": "Ubuntu 24.04.5 LTS",
+      "arch": "amd64",
+      "login_user": "maksim",
+      "disk_vmdk_name": "RETI E CLOUD-disk002.vmdk",
+      "vcpu": 4,
+      "memory_mb": 4096,
+      "firmware": "bios",
+      "disk_bus": "sata",
+      "nic_model": "e1000",
+      "graphics": "vnc",
+      "osinfo": "ubuntu24.04",
+      "osinfo_fallback": "linux2022",
+      "notes": [
+        "The VMDK filename contains spaces; quote every path that includes it.",
+        "Password is provided in official course material — never store it in this repository."
+      ]
+    }
+  },
+  "defaults": {
+    "firmware": "bios",
+    "disk_bus": "sata",
+    "nic_model": "e1000",
+    "keymap_optional": "it"
+  }
+}
